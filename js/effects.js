@@ -95,7 +95,7 @@ class Ribbon {
                 void main(){ vC = color; vA = alpha; vE = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
             fragmentShader: `uniform float glow; varying vec3 vC; varying float vA; varying float vE;
                 void main(){ float e = 1.0 - pow(abs(vE * 2.0 - 1.0), 2.0); float core = smoothstep(0.55, 1.0, e);
-                    vec3 c = mix(vC, vec3(1.0), core * (0.35 + glow * 0.4)); gl_FragColor = vec4(c, vA * e); }`
+                    vec3 c = glow < 0.0 ? vC : mix(vC, vec3(1.0), core * (0.35 + glow * 0.4)); gl_FragColor = vec4(c, vA * e); }`
         });
         this.mesh = new THREE.Mesh(g, this.mat);
         this.mesh.frustumCulled = false;
@@ -146,13 +146,21 @@ const TrailSystem = (() => {
         conf = TRAILS[id] || TRAILS.white;
         stops.length = 0;
         if (conf.colors !== 'rainbow') conf.colors.forEach((c) => stops.push(new THREE.Color(c)));
-        const glow = conf.id === 'white' ? 0 : 1;
+        const glow = conf.core === false ? -1 : 1;
         left.mat.uniforms.glow.value = right.mat.uniforms.glow.value = glow;
+        const w = conf.id === 'shadow' ? 1.25 : 0.9;
+        left.width = right.width = w;
     }
     function gradient(u, time) {
         if (conf.colors === 'rainbow') return tmp.setHSL((u * 0.9 + time * 0.35) % 1, 0.95, 0.58);
-        const f = u * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(f));
-        return tmp.copy(stops[i]).lerp(stops[i + 1], f - i);
+        let v = u;
+        if (conf.anim) { v = (u + time * conf.anim * 0.25) % 1; }
+        const n = stops.length - 1;
+        let f = v * n, i = Math.min(n - 1, Math.floor(f));
+        if (conf.anim) { f = v * n; i = Math.floor(f) % n; }
+        tmp.copy(stops[i]).lerp(stops[Math.min(n, i + 1)], f - Math.floor(f));
+        if (conf.flicker) { const k = Math.sin(time * 40 + u * 30) > 0.3 ? 1 : 0.55; tmp.multiplyScalar(k); }
+        return tmp;
     }
     const turboCol = new THREE.Color();
     function update(T, tipsWorld, exhaustWorld, roll, turbo, time, visible) {

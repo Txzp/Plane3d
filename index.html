@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -12,6 +12,7 @@
 <body>
     <canvas id="game-canvas"></canvas>
     <div id="vignette"></div>
+    <div id="hit-vignette"></div>
     <div id="flash"></div>
 
     <!-- ============================ HUD ============================ -->
@@ -20,14 +21,16 @@
             <div class="hud-left">
                 <div class="dist"><span id="hud-dist">0</span><small>m</small></div>
                 <div class="hud-row">
-                    <span class="chip" id="hud-zone">VALLE</span>
-                    <span class="chip ghost">RÉCORD <b id="hud-best">0</b></span>
+                    <span class="chip" id="hud-zone">VALLEY</span>
+                    <span class="chip ghost">BEST <b id="hud-best">0</b></span>
                 </div>
+                <div class="zone-prog"><div id="zone-fill"></div><span id="zone-next">NEXT ZONE 1200m</span></div>
             </div>
             <div class="hud-right">
+                <div id="hearts" class="hearts"></div>
                 <div class="coins-pill"><i class="coin-ico"></i><span id="hud-coins">0</span></div>
-                <button class="icon-btn" id="btn-mute" title="Sonido">🔊</button>
-                <button class="icon-btn" id="btn-pause" title="Pausa (P)">❚❚</button>
+                <button class="icon-btn" id="btn-mute" title="Sound">🔊</button>
+                <button class="icon-btn" id="btn-pause" title="Pause (P)">❚❚</button>
             </div>
         </div>
 
@@ -37,12 +40,13 @@
             <span class="alt-label">ALT</span>
         </div>
 
+        <div id="diff-badge" class="diff">LVL <b id="hud-lvl">1</b></div>
         <div id="combo" class="hidden"></div>
         <div id="popups"></div>
-        <div id="zone-banner" class="hidden"><small>ENTRANDO A</small><span id="zone-name">VALLE</span></div>
+        <div id="zone-banner" class="hidden"><small>ENTERING</small><span id="zone-name">VALLEY</span></div>
         <div id="warn-left" class="side-warn hidden">◀ !</div>
         <div id="warn-right" class="side-warn hidden">! ▶</div>
-        <div id="storm-warn" class="hidden">⚡ TORMENTA ARRIBA — BAJA ⚡</div>
+        <div id="storm-warn" class="hidden">⚡ STORM ABOVE — GO DOWN ⚡</div>
 
         <div class="hud-bottom">
             <div class="gauge">
@@ -53,54 +57,56 @@
                 <div class="g-val"><span id="hud-speed">0</span><small>km/h</small></div>
             </div>
             <div class="turbo">
-                <div class="turbo-head"><span>TURBO</span><span id="turbo-state">LISTO</span></div>
+                <div class="turbo-head"><span>BOOST</span><span id="turbo-state">READY</span></div>
                 <div class="turbo-track"><div id="turbo-fill"></div></div>
                 <div class="turbo-key">SHIFT / E</div>
             </div>
         </div>
     </div>
 
-    <!-- ======================== CONTROLES TÁCTILES ======================== -->
+    <!-- ======================== TOUCH CONTROLS ======================== -->
     <div id="touch" class="hidden">
         <div class="t-left">
             <button data-key="left" class="t-btn">◀</button>
             <button data-key="right" class="t-btn">▶</button>
         </div>
         <div class="t-right">
-            <button data-key="brake" class="t-btn small">FRENO</button>
-            <button data-key="turbo" class="t-btn small amber">TURBO</button>
-            <button data-key="up" class="t-btn big">SUBIR</button>
+            <button data-key="brake" class="t-btn small">BRAKE</button>
+            <button data-key="turbo" class="t-btn small amber">BOOST</button>
+            <button data-key="up" class="t-btn big">UP</button>
         </div>
     </div>
 
-    <!-- ============================ MENÚ ============================ -->
+    <!-- ============================ MENU ============================ -->
     <div id="menu" class="screen">
         <div class="menu-wrap">
             <div class="logo">
                 <span class="logo-top">PLANE</span>
                 <span class="logo-bot">RIDER<em>3D</em></span>
             </div>
-            <p class="tagline">Vuela por valles, desiertos, glaciares y volcanes</p>
+            <p class="tagline">Fly through 10 worlds. How far can you go?</p>
 
             <div class="stat-row">
-                <div class="stat"><small>RÉCORD</small><b><span id="menu-best">0</span> m</b></div>
-                <div class="stat gold"><small>MONEDAS</small><b><i class="coin-ico"></i><span id="menu-coins">0</span></b></div>
+                <div class="stat"><small>BEST</small><b><span id="menu-best">0</span> m</b></div>
+                <div class="stat gold"><small>COINS</small><b><i class="coin-ico"></i><span id="menu-coins">0</span></b></div>
             </div>
+            <div class="equipped" id="menu-equipped"></div>
 
-            <button id="btn-play" class="btn primary xl">VOLAR</button>
+            <button id="btn-play" class="btn primary xl">FLY</button>
             <div class="btn-row">
                 <button id="btn-hangar" class="btn amber">HANGAR</button>
-                <button id="btn-settings" class="btn ghost">AJUSTES</button>
+                <button id="btn-settings" class="btn ghost">SETTINGS</button>
             </div>
 
             <div class="controls-card">
-                <div><kbd>ESPACIO</kbd><kbd>W</kbd> Subir</div>
-                <div><kbd>A</kbd><kbd>D</kbd> Girar</div>
-                <div><kbd>S</kbd> Frenar</div>
-                <div><kbd>SHIFT</kbd><kbd>E</kbd> Turbo</div>
-                <div><kbd>P</kbd> Pausa</div>
+                <div><kbd>SPACE</kbd><kbd>W</kbd> Climb</div>
+                <div><kbd>A</kbd><kbd>D</kbd> Steer</div>
+                <div><kbd>S</kbd> Brake</div>
+                <div><kbd>SHIFT</kbd><kbd>E</kbd> Boost</div>
+                <div><kbd>P</kbd> Pause</div>
+                <div><span class="heart-ico">♥</span> Extra life</div>
             </div>
-            <p class="hint">Suelta para planear hacia abajo · Pasa cerca de los obstáculos para combos · Los anillos dorados dan monedas</p>
+            <div id="save-warn" class="save-warn hidden">Your browser is not keeping saves on this site. Use <b>Settings → Backup code</b> so you never lose progress.</div>
         </div>
     </div>
 
@@ -115,75 +121,89 @@
                 <div class="preview">
                     <canvas id="preview-canvas"></canvas>
                     <div class="preview-info">
-                        <h3 id="pv-name">Clásico</h3>
+                        <div class="pv-title"><h3 id="pv-name">Classic</h3><span id="pv-tier" class="tier">COMMON</span></div>
                         <p id="pv-desc"></p>
                         <div id="pv-stats"></div>
                         <div id="pv-trail" class="trail-bar hidden"></div>
-                        <button id="pv-action" class="btn primary">EQUIPAR</button>
+                        <button id="pv-action" class="btn primary">EQUIP</button>
                         <div id="pv-msg" class="msg hidden"></div>
                     </div>
                 </div>
                 <div class="catalog">
                     <div class="tabs">
-                        <button id="tab-planes" class="tab active">AVIONES</button>
-                        <button id="tab-trails" class="tab">ESTELAS</button>
+                        <button id="tab-planes" class="tab active">PLANES</button>
+                        <button id="tab-trails" class="tab">TRAILS</button>
                     </div>
+                    <div class="owned-count" id="owned-count"></div>
                     <div id="grid" class="grid"></div>
                 </div>
             </div>
-            <button id="btn-hangar-close" class="btn ghost wide">VOLVER</button>
+            <button id="btn-hangar-close" class="btn ghost wide">BACK</button>
         </div>
     </div>
 
-    <!-- ============================ AJUSTES ============================ -->
+    <!-- ============================ SETTINGS ============================ -->
     <div id="settings" class="screen hidden">
         <div class="card">
-            <h2>AJUSTES</h2>
-            <div class="setting"><span>Calidad gráfica</span>
-                <div class="seg" id="seg-quality"><button data-v="high">ALTA</button><button data-v="low">BAJA</button></div>
+            <h2>SETTINGS</h2>
+            <div class="setting"><span>Graphics</span>
+                <div class="seg" id="seg-quality"><button data-v="high">HIGH</button><button data-v="low">LOW</button></div>
             </div>
-            <div class="setting"><span>Sonido</span>
+            <div class="setting"><span>Sound</span>
                 <div class="seg" id="seg-sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div>
             </div>
-            <p class="hint">Calidad baja quita sombras y baja la resolución (mejor para celular).</p>
-            <button id="btn-settings-close" class="btn primary wide">LISTO</button>
+            <div class="setting"><span>Save storage</span><b id="save-status" class="status">OK</b></div>
+            <p class="hint">Low graphics removes shadows and lowers resolution (better on phones / Chromebooks).</p>
+
+            <h3 class="sub">BACKUP CODE</h3>
+            <p class="hint">Copy this code and keep it. Paste it on any device or site to get your coins, planes and trails back.</p>
+            <textarea id="save-code" spellcheck="false" placeholder="Paste a backup code here…"></textarea>
+            <div class="btn-row">
+                <button id="btn-copy-code" class="btn ghost">COPY MY CODE</button>
+                <button id="btn-load-code" class="btn amber">LOAD CODE</button>
+            </div>
+            <div id="code-msg" class="msg ok hidden"></div>
+            <button id="btn-settings-close" class="btn primary wide">DONE</button>
         </div>
     </div>
 
-    <!-- ============================ PAUSA ============================ -->
+    <!-- ============================ PAUSE ============================ -->
     <div id="pause" class="screen hidden">
         <div class="card">
-            <h2>PAUSA</h2>
-            <button id="btn-resume" class="btn primary wide">CONTINUAR</button>
-            <button id="btn-restart-p" class="btn ghost wide">REINICIAR</button>
-            <button id="btn-menu-p" class="btn ghost wide">MENÚ</button>
+            <h2>PAUSED</h2>
+            <div class="pause-stats" id="pause-stats"></div>
+            <button id="btn-resume" class="btn primary wide">RESUME</button>
+            <button id="btn-restart-p" class="btn ghost wide">RESTART</button>
+            <button id="btn-menu-p" class="btn ghost wide">MAIN MENU</button>
         </div>
     </div>
 
     <!-- ============================ GAME OVER ============================ -->
     <div id="gameover" class="screen hidden">
         <div class="card wide-card">
-            <div id="go-record" class="badge hidden">NUEVO RÉCORD</div>
-            <h2 id="go-title" class="danger">¡COLISIÓN!</h2>
+            <div id="go-record" class="badge hidden">NEW RECORD</div>
+            <h2 id="go-title" class="danger">CRASHED!</h2>
             <div class="go-dist"><span id="go-dist">0</span><small>m</small></div>
+            <div class="go-zone" id="go-zone">Reached: VALLEY</div>
             <div class="go-grid">
-                <div><small>Monedas recogidas</small><b id="go-c1">0</b></div>
-                <div><small>Bonus distancia</small><b id="go-c2">0</b></div>
-                <div><small>Anillos</small><b id="go-rings">0</b></div>
-                <div><small>Pasadas cerca</small><b id="go-near">0</b></div>
+                <div><small>Coins collected</small><b id="go-c1">0</b></div>
+                <div><small>Distance bonus</small><b id="go-c2">0</b></div>
+                <div><small>Rings</small><b id="go-rings">0</b></div>
+                <div><small>Near misses</small><b id="go-near">0</b></div>
+                <div><small>Hearts used</small><b id="go-hearts">0</b></div>
+                <div><small>Max combo</small><b id="go-combo">x1</b></div>
             </div>
             <div class="go-total">TOTAL <i class="coin-ico"></i> <b id="go-total">0</b></div>
-            <button id="btn-retry" class="btn primary xl wide">VOLAR DE NUEVO</button>
+            <button id="btn-retry" class="btn primary xl wide">FLY AGAIN</button>
             <div class="btn-row">
                 <button id="btn-go-hangar" class="btn amber">HANGAR</button>
-                <button id="btn-go-menu" class="btn ghost">MENÚ</button>
+                <button id="btn-go-menu" class="btn ghost">MENU</button>
             </div>
         </div>
     </div>
 
-    <div id="loading">CARGANDO…</div>
+    <div id="loading">LOADING…</div>
 
-    <!-- Three.js local (funciona sin internet). Si falta, usa el CDN. -->
     <script src="js/lib/three.min.js"></script>
     <script>window.THREE || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
     <script src="js/config.js"></script>
